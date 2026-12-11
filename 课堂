@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>纪要助手 · 课堂录音智能整理</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<style>
+:root{
+  --bg:#f5f6f9;--bg-card:#fff;--bg-soft:#eef0f6;
+  --text:#171a21;--text-2:#5b6270;--text-3:#8b929f;
+  --line:#e4e7ef;--brand:#4f6ef7;--brand-2:#7c5cff;
+  --brand-soft:rgba(79,110,247,.1);
+  --green:#12a37a;--amber:#e29a12;--pink:#e2557f;--red:#e5484d;
+  --radius:18px;
+  --shadow:0 8px 30px rgba(23,26,33,.06);
+  --shadow-lg:0 18px 50px rgba(23,26,33,.12);
+}
+html[data-theme="dark"]{
+  --bg:#0e1015;--bg-card:#171a21;--bg-soft:#1f232c;
+  --text:#eef0f5;--text-2:#a2a9b8;--text-3:#6f7787;
+  --line:#282d38;--brand:#6b86ff;--brand-2:#9d82ff;
+  --brand-soft:rgba(107,134,255,.14);
+  --shadow:0 8px 30px rgba(0,0,0,.4);
+  --shadow-lg:0 18px 50px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;
+  transition:background .3s,color .3s;min-height:100vh;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+input,textarea,select{font-family:inherit;}
+a{color:inherit;text-decoration:none;}
+::-webkit-scrollbar{width:9px;height:9px;}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+
+.topbar{
+  position:sticky;top:0;z-index:50;
+  background:color-mix(in srgb,var(--bg) 84%,transparent);
+  backdrop-filter:blur(14px);border-bottom:1px solid var(--line);
+}
+.topbar-inner{
+  max-width:1120px;margin:0 auto;padding:0 24px;height:62px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-mark{
+  width:30px;height:30px;border-radius:9px;
+  background:linear-gradient(135deg,var(--brand),var(--brand-2));
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:15px;font-weight:700;
+}
+.logo-text{font-size:15px;font-weight:700;letter-spacing:.3px;}
+.topnav{display:flex;align-items:center;gap:6px;}
+.nav-btn{
+  padding:8px 13px;border-radius:10px;font-size:13.5px;color:var(--text-2);
+  transition:.2s;display:flex;align-items:center;gap:6px;
+}
+.nav-btn:hover{background:var(--bg-soft);color:var(--text);}
+.nav-btn .ico{font-size:13px;}
+.status-pill{
+  display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+  font-size:11.5px;background:var(--bg-soft);color:var(--text-3);
+}
+.status-pill .sdot{width:6px;height:6px;border-radius:50%;background:var(--text-3);}
+.status-pill.ok{color:var(--green);background:rgba(18,163,122,.1);}
+.status-pill.ok .sdot{background:var(--green);}
+.status-pill.demo{color:var(--amber);background:rgba(226,154,18,.12);}
+.status-pill.demo .sdot{background:var(--amber);}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px;}
+.view{display:none;}
+.view.active{display:block;}
+
+.hero{padding:56px 0 30px;text-align:center;}
+h1.hero-title{font-size:42px;line-height:1.25;font-weight:700;letter-spacing:-.5px;margin-bottom:14px;}
+.grad{background:linear-gradient(120deg,var(--brand),var(--brand-2));-webkit-background-clip:text;background-clip:text;color:transparent;}
+.hero-sub{font-size:15px;color:var(--text-2);line-height:1.8;max-width:540px;margin:0 auto;}
+
+.action-card{
+  max-width:700px;margin:34px auto 0;background:var(--bg-card);
+  border:1px solid var(--line);border-radius:24px;padding:36px 36px 30px;
+  box-shadow:var(--shadow);text-align:center;
+}
+.rec-stage{display:flex;flex-direction:column;align-items:center;gap:14px;}
+.rec-btn{
+  width:92px;height:92px;border-radius:50%;
+  background:linear-gradient(135deg,var(--brand),var(--brand-2));
+  color:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:26px;position:relative;transition:transform .2s;
+  box-shadow:0 10px 30px rgba(79,110,247,.35);
+}
+.rec-btn:hover{transform:scale(1.05);}
+.rec-btn.recording{background:linear-gradient(135deg,#ff5f7e,#ff8a5b);box-shadow:0 10px 30px rgba(255,95,126,.4);}
+.rec-btn.recording::after{
+  content:"";position:absolute;inset:-14px;border-radius:50%;
+  border:2px solid rgba(255,95,126,.5);animation:pulse 1.8s infinite;
+}
+@keyframes pulse{0%{transform:scale(.9);opacity:.9;}100%{transform:scale(1.35);opacity:0;}}
+.rec-label{font-size:15px;font-weight:500;}
+.rec-timer{font-size:13px;color:var(--text-3);font-variant-numeric:tabular-nums;letter-spacing:1px;height:18px;}
+#wave{width:100%;max-width:420px;height:56px;display:block;opacity:.9;}
+.divider{display:flex;align-items:center;gap:14px;margin:22px 0 18px;color:var(--text-3);font-size:12.5px;}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line);}
+.drop-zone{
+  border:1.5px dashed var(--line);border-radius:14px;padding:18px;
+  transition:.2s;cursor:pointer;font-size:13.5px;color:var(--text-2);line-height:1.7;
+}
+.drop-zone:hover,.drop-zone.dragover{border-color:var(--brand);background:var(--brand-soft);color:var(--brand);}
+.drop-zone b{color:var(--brand);font-weight:500;}
+.file-input{display:none;}
+.file-name{font-size:12px;color:var(--brand);margin-top:8px;display:none;}
+.file-name.on{display:block;}
+
+.pipeline{display:flex;align-items:center;justify-content:center;margin-top:26px;opacity:.32;transition:opacity .4s;}
+.pipeline.on{opacity:1;}
+.step{display:flex;align-items:center;gap:7px;}
+.step-dot{width:9px;height:9px;border-radius:50%;background:var(--text-3);transition:.3s;}
+.step.active .step-dot{background:var(--brand);box-shadow:0 0 0 4px var(--brand-soft);}
+.step.done .step-dot{background:var(--green);}
+.step-label{font-size:12.5px;color:var(--text-3);transition:.3s;white-space:nowrap;}
+.step.active .step-label{color:var(--brand);font-weight:500;}
+.step.done .step-label{color:var(--green);}
+.step-line{width:46px;height:1px;background:var(--line);margin:0 11px;}
+
+.result{padding:26px 0 80px;}
+.result-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap;}
+.back-btn{
+  display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--text-2);
+  padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg-card);transition:.2s;
+}
+.back-btn:hover{color:var(--brand);border-color:var(--brand);}
+.result-actions{display:flex;gap:9px;flex-wrap:wrap;}
+.btn-primary{
+  display:flex;align-items:center;gap:7px;padding:9px 17px;border-radius:11px;
+  font-size:13.5px;font-weight:500;color:#fff;
+  background:linear-gradient(135deg,var(--brand),var(--brand-2));
+  transition:.2s;box-shadow:0 6px 18px rgba(79,110,247,.28);
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(79,110,247,.38);}
+.btn-ghost{
+  padding:9px 15px;border-radius:11px;font-size:13.5px;
+  border:1px solid var(--line);background:var(--bg-card);color:var(--text-2);transition:.2s;
+}
+.btn-ghost:hover{border-color:var(--brand);color:var(--brand);}
+.result-layout{display:grid;grid-template-columns:298px 1fr;gap:24px;align-items:start;}
+.side{position:sticky;top:86px;display:flex;flex-direction:column;gap:15px;}
+.side-card{background:var(--bg-card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);}
+.side-title{font-size:11.5px;font-weight:700;color:var(--text-3);letter-spacing:1.2px;margin-bottom:14px;text-transform:uppercase;}
+.course-name{font-size:15px;font-weight:700;line-height:1.5;margin-bottom:4px;}
+.course-date{font-size:11.5px;color:var(--text-3);line-height:1.6;}
+.stats{display:flex;gap:8px;margin-top:16px;}
+.stat{flex:1;background:var(--bg-soft);border-radius:11px;padding:10px 6px;text-align:center;}
+.stat-num{display:block;font-size:16px;font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums;}
+.stat-lbl{display:block;font-size:10.5px;color:var(--text-3);margin-top:3px;}
+.kw-cloud{display:flex;flex-wrap:wrap;gap:6px;}
+.kw{font-size:11.5px;padding:4px 9px;border-radius:7px;background:var(--bg-soft);color:var(--text-2);}
+.chapter-list{display:flex;flex-direction:column;gap:2px;}
+.chapter{
+  display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:9px;
+  font-size:12.5px;color:var(--text-2);transition:.2s;text-align:left;width:100%;
+}
+.chapter:hover{background:var(--bg-soft);color:var(--text);}
+.chapter-idx{
+  width:18px;height:18px;border-radius:5px;background:var(--bg-soft);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text-3);
+}
+.chapter:hover .chapter-idx{background:var(--brand);color:#fff;}
+.timeline{display:flex;flex-direction:column;gap:16px;}
+.sec{
+  background:var(--bg-card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px 24px;box-shadow:var(--shadow);transition:.2s;
+}
+.sec.flash{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft);}
+.sec-head{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.sec-time{
+  font-size:11px;font-variant-numeric:tabular-nums;background:var(--brand-soft);
+  color:var(--brand);padding:3px 8px;border-radius:6px;font-weight:500;
+}
+.sec-title{font-size:15px;font-weight:700;}
+.blocks{display:flex;flex-direction:column;gap:11px;}
+.block{border-left:2.5px solid var(--line);padding:1px 0 1px 13px;}
+.block.point{border-color:var(--brand);}
+.block.example{border-color:var(--amber);}
+.block.todo{border-color:var(--green);}
+.block.doubt{border-color:var(--pink);}
+.block-label{font-size:11px;font-weight:600;letter-spacing:.5px;margin-bottom:4px;}
+.block.point .block-label{color:var(--brand);}
+.block.example .block-label{color:var(--amber);}
+.block.todo .block-label{color:var(--green);}
+.block.doubt .block-label{color:var(--pink);}
+.block-text{font-size:13.5px;line-height:1.8;color:var(--text-2);}
+.transcript-box{
+  margin-top:18px;background:var(--bg-card);border:1px solid var(--line);
+  border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;
+}
+.tb-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 22px;border-bottom:1px solid var(--line);cursor:pointer;
+}
+.tb-title{font-size:13.5px;font-weight:600;}
+.tb-meta{font-size:11.5px;color:var(--text-3);}
+.tb-body{max-height:0;overflow:hidden;transition:max-height .4s ease;}
+.tb-body.open{max-height:600px;overflow-y:auto;}
+.tb-text{padding:18px 22px;font-size:13px;line-height:2;color:var(--text-2);white-space:pre-wrap;}
+
+.mask{
+  position:fixed;inset:0;background:rgba(10,12,18,.5);backdrop-filter:blur(3px);
+  opacity:0;pointer-events:none;transition:.3s;z-index:90;
+}
+.mask.open{opacity:1;pointer-events:auto;}
+.modal{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-46%) scale(.97);
+  width:640px;max-width:92vw;max-height:86vh;overflow-y:auto;
+  background:var(--bg-card);border:1px solid var(--line);border-radius:22px;
+  box-shadow:var(--shadow-lg);z-index:100;opacity:0;pointer-events:none;transition:.3s;
+}
+.modal.open{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1);}
+.modal-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:22px 26px;border-bottom:1px solid var(--line);
+  position:sticky;top:0;background:var(--bg-card);z-index:2;border-radius:22px 22px 0 0;
+}
+.modal-title{font-size:16px;font-weight:700;}
+.close-btn{font-size:17px;color:var(--text-3);padding:4px 9px;border-radius:8px;transition:.2s;}
+.close-btn:hover{background:var(--bg-soft);color:var(--text);}
+.modal-body{padding:22px 26px 26px;}
+.field{margin-bottom:18px;}
+.field-label{display:block;font-size:12.5px;font-weight:600;color:var(--text-2);margin-bottom:8px;}
+.field-hint{font-size:11.5px;color:var(--text-3);line-height:1.7;margin-top:6px;}
+.text-input{
+  width:100%;padding:10px 13px;border-radius:11px;border:1px solid var(--line);
+  background:var(--bg-soft);color:var(--text);font-size:13px;transition:.2s;outline:none;
+}
+.text-input:focus{border-color:var(--brand);background:var(--bg-card);box-shadow:0 0 0 3px var(--brand-soft);}
+.text-area{
+  width:100%;min-height:170px;padding:13px;border-radius:11px;border:1px solid var(--line);
+  background:var(--bg-soft);color:var(--text);font-size:12.5px;line-height:1.8;
+  resize:vertical;outline:none;transition:.2s;
+}
+.text-area:focus{border-color:var(--brand);background:var(--bg-card);box-shadow:0 0 0 3px var(--brand-soft);}
+.preset-row{display:flex;gap:8px;flex-wrap:wrap;}
+.preset{
+  padding:8px 14px;border-radius:10px;border:1px solid var(--line);
+  font-size:12.5px;color:var(--text-2);background:var(--bg-card);transition:.2s;
+}
+.preset:hover{border-color:var(--brand);color:var(--brand);}
+.preset.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand);font-weight:500;}
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.check-row{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-2);cursor:pointer;}
+.check-row input{width:15px;height:15px;accent-color:var(--brand);cursor:pointer;}
+.modal-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding-top:18px;border-top:1px solid var(--line);margin-top:6px;flex-wrap:wrap;
+}
+.foot-btns{display:flex;gap:9px;}
+.btn-sm{padding:9px 16px;border-radius:10px;font-size:13px;font-weight:500;transition:.2s;}
+.btn-solid{background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;}
+.btn-solid:hover{opacity:.92;}
+.btn-line{border:1px solid var(--line);color:var(--text-2);background:var(--bg-card);}
+.btn-line:hover{border-color:var(--brand);color:var(--brand);}
+
+.drawer{
+  position:fixed;top:0;right:0;bottom:0;width:380px;max-width:88vw;
+  background:var(--bg-card);border-left:1px solid var(--line);
+  transform:translateX(100%);transition:.35s cubic-bezier(.22,1,.36,1);
+  z-index:100;display:flex;flex-direction:column;
+}
+.drawer.open{transform:translateX(0);}
+.drawer-head{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;}
+.drawer-title{font-size:15px;font-weight:700;}
+.drawer-body{padding:14px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;}
+.hist-item{padding:13px 15px;border-radius:12px;border:1px solid var(--line);text-align:left;transition:.2s;position:relative;}
+.hist-item:hover{border-color:var(--brand);background:var(--brand-soft);}
+.hist-name{font-size:13px;font-weight:500;margin-bottom:5px;padding-right:24px;}
+.hist-meta{font-size:11px;color:var(--text-3);}
+.hist-del{
+  position:absolute;top:10px;right:8px;font-size:13px;color:var(--text-3);
+  padding:2px 6px;border-radius:6px;opacity:0;transition:.2s;
+}
+.hist-item:hover .hist-del{opacity:1;}
+.hist-del:hover{background:rgba(229,72,77,.12);color:var(--red);}
+.drawer-empty{text-align:center;padding:60px 20px;color:var(--text-3);font-size:13px;line-height:1.9;}
+
+.processing{
+  position:fixed;inset:0;background:rgba(245,246,249,.94);
+  display:none;align-items:center;justify-content:center;flex-direction:column;
+  gap:18px;z-index:120;padding:24px;
+}
+html[data-theme="dark"] .processing{background:rgba(14,16,21,.95);}
+.processing.on{display:flex;}
+.spinner{
+  width:42px;height:42px;border-radius:50%;border:3px solid var(--line);
+  border-top-color:var(--brand);animation:spin .9s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.proc-text{font-size:14px;color:var(--text-2);}
+.proc-sub{font-size:12px;color:var(--text-3);text-align:center;max-width:420px;line-height:1.8;}
+
+.toast{
+  position:fixed;left:50%;bottom:38px;transform:translate(-50%,20px);
+  background:var(--text);color:var(--bg);padding:11px 20px;border-radius:12px;
+  font-size:13px;opacity:0;pointer-events:none;transition:.3s;z-index:200;
+  box-shadow:var(--shadow-lg);max-width:86vw;
+}
+.toast.on{opacity:1;transform:translate(-50%,0);}
+.toast.err{background:var(--red);color:#fff;}
+
+.err-box{
+  display:none;margin-top:16px;padding:14px 16px;border-radius:12px;
+  background:rgba(229,72,77,.08);border:1px solid rgba(229,72,77,.3);
+  font-size:12.5px;line-height:1.8;color:var(--red);text-align:left;
+}
+.err-box.on{display:block;}
+.err-detail{
+  margin-top:8px;font-size:11.5px;color:var(--text-3);
+  max-height:120px;overflow:auto;white-space:pre-wrap;word-break:break-all;
+  background:var(--bg-soft);padding:10px;border-radius:8px;
+}
+
+.foot{border-top:1px solid var(--line);padding:24px 0;text-align:center;font-size:11.5px;color:var(--text-3);line-height:1.9;}
+
+@media (max-width:900px){
+  .result-layout{grid-template-columns:1fr;}
+  .side{position:static;order:2;}
+  h1.hero-title{font-size:30px;}
+  .hero{padding:38px 0 22px;}
+  .action-card{padding:28px 18px 24px;}
+  .step-line{width:20px;margin:0 5px;}
+  .step-label{font-size:10.5px;}
+  .wrap{padding:0 16px;}
+  .row-2{grid-template-columns:1fr;}
+  .modal-body{padding:18px 18px 22px;}
+  .logo-text{display:none;}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="logo">
+      <div class="logo-mark"><span>纪</span></div>
+      <span class="logo-text">纪要助手</span>
+    </div>
+    <nav class="topnav">
+      <div class="status-pill" id="statusPill"><span class="sdot"></span><span id="statusTxt">演示模式</span></div>
+      <button class="nav-btn" id="btnHistory"><span class="ico">☰</span><span>历史</span></button>
+      <button class="nav-btn" id="btnTheme"><span class="ico" id="themeIco">◐</span></button>
+      <button class="nav-btn" id="btnSetting"><span class="ico">⚙</span><span>设置</span></button>
+    </nav>
+  </div>
+</header>
+
+<main id="view-home" class="view active">
+  <div class="wrap">
+    <section class="hero">
+      <h1 class="hero-title">把一节课，<span class="grad">变成一页笔记</span></h1>
+      <p class="hero-sub">录音或上传课堂音频，自动转写成文字，按语义切成章节，标出知识点、例子、待办与存疑。</p>
+    </section>
+
+    <section class="action-card">
+      <div class="rec-stage">
+        <button class="rec-btn" id="recBtn"><span id="recIcon">●</span></button>
+        <span class="rec-label" id="recLabel">点击开始录音</span>
+        <span class="rec-timer" id="recTimer">00:00</span>
+        <canvas id="wave"></canvas>
+      </div>
+
+      <div class="divider"><span>或</span></div>
+
+      <div class="drop-zone" id="dropZone">
+        <span>把音频拖到这里，或 <b>点击选择文件</b><br>
+        <span style="font-size:11.5px;color:var(--text-3)">mp3 / wav / m4a / webm，建议单文件不超过 20MB</span></span>
+      </div>
+      <div class="file-name" id="fileName"></div>
+      <input type="file" class="file-input" id="fileInput" accept="audio/*">
+
+      <div class="pipeline" id="pipeline">
+        <div class="step" data-step="1"><span class="step-dot"></span><span class="step-label">① 语音转写</span></div>
+        <div class="step-line"></div>
+        <div class="step" data-step="2"><span class="step-dot"></span><span class="step-label">② 语义分段</span></div>
+        <div class="step-line"></div>
+        <div class="step" data-step="3"><span class="step-dot"></span><span class="step-label">③ 生成纪要</span></div>
+      </div>
+
+      <div class="err-box" id="errBox">
+        <span id="errMsg"></span>
+        <div class="err-detail" id="errDetail"></div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    《人工智能导论》课程设计 · 基于大语言模型的课堂录音智能纪要生成系统<br>
+    <span id="footMode">当前为演示模式</span>
+  </footer>
+</main>
+
+<main id="view-result" class="view">
+  <div class="wrap result">
+    <div class="result-bar">
+      <button class="back-btn" id="btnBack"><span>←</span><span>返回首页</span></button>
+      <div class="result-actions">
+        <button class="btn-ghost" id="btnCopy">复制全文</button>
+        <button class="btn-ghost" id="btnJson">导出 JSON</button>
+        <button class="btn-primary" id="btnExport"><span>↓</span><span>导出 Markdown</span></button>
+      </div>
+    </div>
+
+    <div class="result-layout">
+      <aside class="side">
+        <div class="side-card">
+          <div class="side-title">本次纪要</div>
+          <div class="course-name" id="courseName">—</div>
+          <div class="course-date" id="courseDate">—</div>
+          <div class="stats">
+            <div class="stat"><span class="stat-num" id="statSec">—</span><span class="stat-lbl">章节</span></div>
+            <div class="stat"><span class="stat-num" id="statBlock">—</span><span class="stat-lbl">条目</span></div>
+            <div class="stat"><span class="stat-num" id="statTodo">—</span><span class="stat-lbl">待办</span></div>
+          </div>
+        </div>
+        <div class="side-card">
+          <div class="side-title">关键词</div>
+          <div class="kw-cloud" id="kwCloud"></div>
+        </div>
+        <div class="side-card">
+          <div class="side-title">章节导航</div>
+          <div class="chapter-list" id="chapterList"></div>
+        </div>
+      </aside>
+
+      <div>
+        <div class="timeline" id="timeline"></div>
+        <div class="transcript-box" id="tbBox">
+          <div class="tb-head" id="tbHead">
+            <span class="tb-title">转写原文</span>
+            <span class="tb-meta" id="tbMeta">点击展开</span>
+          </div>
+          <div class="tb-body" id="tbBody"><div class="tb-text" id="tbText"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="foot">
+    《人工智能导论》课程设计 · 基于大语言模型的课堂录音智能纪要生成系统<br>
+    <span id="footMode2">当前为演示模式</span>
+  </footer>
+</main>
+
+<div class="mask" id="mask"></div>
+<div class="modal" id="settingModal">
+  <div class="modal-head">
+    <span class="modal-title">设置</span>
+    <button class="close-btn" id="settingClose">✕</button>
+  </div>
+  <div class="modal-body">
+
+    <div class="field">
+      <label class="field-label">接口服务商</label>
+      <div class="preset-row" id="presetRow">
+        <button class="preset" data-preset="silicon">硅基流动</button>
+        <button class="preset" data-preset="dashscope">阿里百炼</button>
+        <button class="preset" data-preset="openai">OpenAI</button>
+        <button class="preset" data-preset="custom">自定义</button>
+      </div>
+      <p class="field-hint">选择预设会自动填入接口地址与常用模型名，实际可用模型以服务商文档为准。</p>
+    </div>
+
+    <div class="field">
+      <label class="field-label">接口地址 Base URL</label>
+      <input class="text-input" id="cfgBase" placeholder="https://api.siliconflow.cn/v1">
+    </div>
+
+    <div class="field">
+      <label class="field-label">API Key</label>
+      <input class="text-input" id="cfgKey" type="password" placeholder="sk-...">
+      <p class="field-hint">密钥只保存在本机浏览器，不会上传到任何第三方服务器；但纯前端调用会在请求头中携带密钥，正式产品应改为后端中转。</p>
+    </div>
+
+    <div class="row-2">
+      <div class="field">
+        <label class="field-label">语音识别模型</label>
+        <input class="text-input" id="cfgAsr" placeholder="FunAudioLLM/SenseVoiceSmall">
+      </div>
+      <div class="field">
+        <label class="field-label">纪要生成模型</label>
+        <input class="text-input" id="cfgChat" placeholder="Qwen/Qwen2.5-7B-Instruct">
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">结构化提示词</label>
+      <textarea class="text-area" id="cfgPrompt"></textarea>
+      <p class="field-hint">这段提示词会与转写文本一起发给大模型。改动前后的效果差异，很适合记进报告的 AI 协作过程表。</p>
+    </div>
+
+    <div class="field">
+      <label class="check-row"><input type="checkbox" id="cfgRemember"><span>在这台设备上记住密钥</span></label>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn-sm btn-line" id="btnTest">测试连接</button>
+      <div class="foot-btns">
+        <button class="btn-sm btn-line" id="btnResetPrompt">恢复默认提示词</button>
+        <button class="btn-sm btn-solid" id="btnSaveCfg">保存设置</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <span class="drawer-title">历史记录</span>
+    <button class="close-btn" id="drawerClose">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<div class="processing" id="processing">
+  <div class="spinner"></div>
+  <span class="proc-text" id="procText">正在转写音频…</span>
+  <span class="proc-sub" id="procSub"></span>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==========================================================
+   纪要助手 · 单文件前端应用
+   AI 能力：OpenAI 兼容协议
+     POST {base}/audio/transcriptions   语音转写
+     POST {base}/chat/completions       结构化纪要
+   ========================================================== */
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const esc = s => String(s == null ? '' : s)
+  .replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------------- 预设与默认配置 ---------------- */
+const PRESETS = {
+  silicon:  { base:'https://api.siliconflow.cn/v1', asr:'FunAudioLLM/SenseVoiceSmall', chat:'Qwen/Qwen2.5-7B-Instruct' },
+  dashscope:{ base:'https://dashscope.aliyuncs.com/compatible-mode/v1', asr:'paraformer-v2', chat:'qwen-plus' },
+  openai:   { base:'https://api.openai.com/v1', asr:'whisper-1', chat:'gpt-4o-mini' },
+  custom:   { base:'', asr:'', chat:'' }
+};
+
+const DEFAULT_PROMPT = `你是课堂录音的纪要整理助手。请把下面的课堂转写文本整理成结构化纪要，只输出 JSON，不要输出任何解释文字。
+
+JSON 结构：
+{
+  "title": "课程与主题，不超过20字",
+  "keywords": ["5到8个专业术语"],
+  "sections": [
+    {
+      "time": "原文有时间标记则填写，否则留空",
+      "title": "章节标题，不超过12字",
+      "blocks": [
+        {"type": "point", "label": "知识点", "text": "一句话讲清这个知识点"},
+        {"type": "example", "label": "例子", "text": "课上举的例子或演示"},
+        {"type": "todo", "label": "待办", "text": "课后要完成的事"},
+        {"type": "doubt", "label": "存疑", "text": "没听懂或需要查证的地方"}
+      ]
+    }
+  ]
+}
+
+要求：
+1. 按语义把全文切成 3 到 8 个章节，每章标题不超过 12 字；
+2. 每章提炼 2 到 4 条内容，type 只能是 point、example、todo、doubt 四种；
+3. 不要编造原文没有的内容，宁可少写也不要臆测；
+4. 只输出 JSON 本身，不要加代码块标记。`;
+
+const DEFAULT_CFG = {
+  preset:'silicon',
+  base:PRESETS.silicon.base,
+  key:'',
+  asr:PRESETS.silicon.asr,
+  chat:PRESETS.silicon.chat,
+  prompt:DEFAULT_PROMPT,
+  remember:true
+};
+
+let cfg = Object.assign({}, DEFAULT_CFG);
+
+/* ---------------- 配置 ---------------- */
+function loadCfg(){
+  try{
+    const saved = JSON.parse(localStorage.getItem('jy_cfg_v2') || 'null');
+    if (saved) cfg = Object.assign({}, DEFAULT_CFG, saved);
+  }catch(e){}
+  if (!cfg.remember) cfg.key = '';
+}
+function saveCfg(){
+  const toSave = Object.assign({}, cfg);
+  if (!cfg.remember) toSave.key = '';
+  localStorage.setItem('jy_cfg_v2', JSON.stringify(toSave));
+}
+function isReady(){ return !!(cfg.base && cfg.key); }
+
+function updateStatus(){
+  const pill = $('statusPill'), txt = $('statusTxt');
+  pill.classList.remove('ok','demo');
+  if (isReady()){
+    pill.classList.add('ok');
+    txt.textContent = '已连接';
+    const m = '已配置接口，将调用真实语音识别与大模型服务';
+    $('footMode').textContent = m;
+    $('footMode2').textContent = m;
+  } else {
+    pill.classList.add('demo');
+    txt.textContent = '演示模式';
+    const m = '当前为演示模式，结果使用示例数据（在「设置」中填写 API Key 后可调用真实服务）';
+    $('footMode').textContent = m;
+    $('footMode2').textContent = m;
+  }
+}
+
+/* ---------------- 主题 ---------------- */
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  $('themeIco').textContent = t === 'dark' ? '☀' : '◐';
+}
+applyTheme(localStorage.getItem('jy_theme') || 'light');
+$('btnTheme').onclick = () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  localStorage.setItem('jy_theme', next);
+};
+
+/* ---------------- 视图 ---------------- */
+function showView(name){
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  $('view-' + name).classList.add('active');
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+$('btnBack').onclick = () => showView('home');
+
+/* ---------------- Toast ---------------- */
+let toastTimer = null;
+function toast(msg, isErr){
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.toggle('err', !!isErr);
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 2600);
+}
+
+/* ---------------- 设置 ---------------- */
+function openSetting(){
+  $('cfgBase').value = cfg.base;
+  $('cfgKey').value = cfg.key;
+  $('cfgAsr').value = cfg.asr;
+  $('cfgChat').value = cfg.chat;
+  $('cfgPrompt').value = cfg.prompt;
+  $('cfgRemember').checked = cfg.remember;
+  document.querySelectorAll('.preset').forEach(b =>
+    b.classList.toggle('on', b.dataset.preset === cfg.preset));
+  $('mask').classList.add('open');
+  $('settingModal').classList.add('open');
+}
+function closeSetting(){
+  $('mask').classList.remove('open');
+  $('settingModal').classList.remove('open');
+}
+$('btnSetting').onclick = openSetting;
+$('settingClose').onclick = closeSetting;
+$('mask').onclick = () => { closeSetting(); closeDrawer(); };
+
+$('presetRow').onclick = e => {
+  const btn = e.target.closest('.preset');
+  if (!btn) return;
+  const p = btn.dataset.preset;
+  document.querySelectorAll('.preset').forEach(b => b.classList.toggle('on', b === btn));
+  if (p !== 'custom'){
+    const c = PRESETS[p];
+    $('cfgBase').value = c.base;
+    $('cfgAsr').value = c.asr;
+    $('cfgChat').value = c.chat;
+  }
+};
+$('btnResetPrompt').onclick = () => { $('cfgPrompt').value = DEFAULT_PROMPT; toast('已恢复默认提示词'); };
+
+$('btnSaveCfg').onclick = () => {
+  const btn = document.querySelector('.preset.on');
+  cfg = {
+    preset: btn ? btn.dataset.preset : 'custom',
+    base: $('cfgBase').value.trim().replace(/\/+$/, ''),
+    key: $('cfgKey').value.trim(),
+    asr: $('cfgAsr').value.trim(),
+    chat: $('cfgChat').value.trim(),
+    prompt: $('cfgPrompt').value.trim() || DEFAULT_PROMPT,
+    remember: $('cfgRemember').checked
+  };
+  saveCfg();
+  updateStatus();
+  closeSetting();
+  toast(isReady() ? '设置已保存，可使用真实接口' : '设置已保存，当前为演示模式');
+};
+
+$('btnTest').onclick = async () => {
+  const base = $('cfgBase').value.trim().replace(/\/+$/, '');
+  const key = $('cfgKey').value.trim();
+  if (!base || !key) return toast('请先填写接口地址和密钥', true);
+  toast('正在测试连接…');
+  try{
+    const res = await fetch(base + '/models', { headers:{ 'Authorization':'Bearer ' + key } });
+    if (res.ok){
+      const data = await res.json().catch(() => ({}));
+      const n = data && data.data ? data.data.length : 0;
+      toast(n ? '连接成功，可用模型 ' + n + ' 个' : '连接成功');
+    } else {
+      toast('连接失败：HTTP ' + res.status, true);
+    }
+  }catch(err){
+    toast('连接失败：' + err.message, true);
+  }
+};
+
+/* ---------------- 录音 ---------------- */
+let mediaRecorder = null, chunks = [], stream = null, recording = false;
+let recSeconds = 0, recTimerId = null, audioCtx = null, analyser = null;
+let waveRaf = null, lastBlob = null, lastExt = 'webm';
+
+const canvas = $('wave');
+const cctx = canvas.getContext('2d');
+
+function fitCanvas(){
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = canvas.clientWidth * dpr;
+  canvas.height = canvas.clientHeight * dpr;
+  cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+fitCanvas();
+window.addEventListener('resize', () => { fitCanvas(); if (!recording) drawIdle(); });
+
+function drawIdle(){
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  cctx.clearRect(0, 0, w, h);
+  cctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--line').trim();
+  cctx.lineWidth = 1;
+  cctx.beginPath();
+  cctx.moveTo(0, h / 2);
+  cctx.lineTo(w, h / 2);
+  cctx.stroke();
+}
+drawIdle();
+
+function drawWave(){
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const buf = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteTimeDomainData(buf);
+  cctx.clearRect(0, 0, w, h);
+  cctx.lineWidth = 2;
+  const grad = cctx.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, '#4f6ef7');
+  grad.addColorStop(1, '#7c5cff');
+  cctx.strokeStyle = grad;
+  cctx.beginPath();
+  const step = Math.ceil(buf.length / w);
+  for (let i = 0; i < w; i++){
+    const y = (h / 2) * (buf[i * step] / 128);
+    i === 0 ? cctx.moveTo(i, y) : cctx.lineTo(i, y);
+  }
+  cctx.stroke();
+  waveRaf = requestAnimationFrame(drawWave);
+}
+
+$('recBtn').onclick = () => recording ? stopRec() : startRec();
+
+async function startRec(){
+  if (!navigator.mediaDevices || !window.MediaRecorder){
+    return toast('当前浏览器不支持录音，请改用文件上传', true);
+  }
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+  }catch(err){
+    return toast('无法获取麦克风权限：' + err.message, true);
+  }
+  chunks = [];
+  let mime = '';
+  if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mime = 'audio/webm;codecs=opus';
+  else if (MediaRecorder.isTypeSupported('audio/mp4')) mime = 'audio/mp4';
+  try{
+    mediaRecorder = mime ? new MediaRecorder(stream, { mimeType:mime }) : new MediaRecorder(stream);
+  }catch(err){
+    return toast('录音初始化失败：' + err.message, true);
+  }
+  mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+  mediaRecorder.onstop = () => {
+    lastBlob = new Blob(chunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+    lastExt = (mediaRecorder.mimeType || '').indexOf('mp4') > -1 ? 'm4a' : 'webm';
+  };
+  mediaRecorder.start(500);
+
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 1024;
+  audioCtx.createMediaStreamSource(stream).connect(analyser);
+  drawWave();
+
+  recording = true;
+  recSeconds = 0;
+  $('recBtn').classList.add('recording');
+  $('recIcon').textContent = '■';
+  $('recLabel').textContent = '正在录音，点击结束';
+  $('recTimer').textContent = '00:00';
+  $('fileName').classList.remove('on');
+  $('errBox').classList.remove('on');
+  recTimerId = setInterval(() => {
+    recSeconds++;
+    $('recTimer').textContent = pad(Math.floor(recSeconds / 60)) + ':' + pad(recSeconds % 60);
+  }, 1000);
+}
+
+function stopRec(){
+  recording = false;
+  clearInterval(recTimerId);
+  cancelAnimationFrame(waveRaf);
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (audioCtx){ audioCtx.close(); audioCtx = null; }
+  $('recBtn').classList.remove('recording');
+  $('recIcon').textContent = '●';
+  $('recLabel').textContent = '点击开始录音';
+  const dur = recSeconds;
+  setTimeout(() => {
+    drawIdle();
+    $('recTimer').textContent = '00:00';
+    if (dur < 2) return toast('录音时间太短，请至少录 2 秒', true);
+    if (lastBlob) run(lastBlob, 'record.' + lastExt);
+  }, 350);
+}
+
+/* ---------------- 上传 ---------------- */
+const dropZone = $('dropZone');
+const fileInput = $('fileInput');
+const AUDIO_EXT = /\.(mp3|wav|m4a|webm|ogg|flac|aac|mp4)$/i;
+
+dropZone.onclick = () => fileInput.click();
+fileInput.onchange = e => {
+  const f = e.target.files[0];
+  if (f) handleFile(f);
+  e.target.value = '';
+};
+['dragenter','dragover'].forEach(ev =>
+  dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.add('dragover'); }));
+['dragleave','drop'].forEach(ev =>
+  dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.remove('dragover'); }));
+dropZone.addEventListener('drop', e => {
+  const f = e.dataTransfer.files[0];
+  if (f) handleFile(f);
+});
+
+function handleFile(file){
+  if (!AUDIO_EXT.test(file.name) && !(file.type || '').startsWith('audio')){
+    return toast('请上传音频文件', true);
+  }
+  if (file.size > 20 * 1024 * 1024) toast('文件超过 20MB，可能超出接口限制，仍会尝试提交');
+  $('fileName').textContent = file.name + ' · ' + (file.size / 1024 / 1024).toFixed(1) + 'MB';
+  $('fileName').classList.add('on');
+  $('errBox').classList.remove('on');
+  run(file, file.name);
+}
+
+/* ---------------- 主流程 ---------------- */
+function setStep(n){
+  document.querySelectorAll('#pipeline .step').forEach((s, i) => {
+    s.classList.remove('active');
+    if (i < n) s.classList.add('done');
+    if (i === n) s.classList.add('active');
+  });
+}
+
+function showErr(msg, detail){
+  $('errMsg').textContent = msg;
+  $('errDetail').textContent = detail || '';
+  $('errDetail').style.display = detail ? 'block' : 'none';
+  $('errBox').classList.add('on');
+}
+
+const wait = (ms, val) => new Promise(r => setTimeout(() => r(val), ms));
+
+async function run(blob, filename){
+  $('pipeline').classList.add('on');
+  document.querySelectorAll('#pipeline .step').forEach(s => s.classList.remove('done','active'));
+  $('processing').classList.add('on');
+  $('errBox').classList.remove('on');
+  const t0 = Date.now();
+
+  try{
+    setStep(0);
+    $('procText').textContent = '正在转写音频…';
+    $('procSub').textContent = isReady() ? '调用语音识别接口，音频越长耗时越久' : '演示模式：模拟转写过程';
+    const transcript = isReady() ? await transcribe(blob, filename) : await wait(1400, DEMO_TRANSCRIPT);
+    if (!transcript || !transcript.trim()) throw new Error('转写结果为空，请确认音频中有人声，或更换识别模型');
+
+    setStep(1);
+    $('procText').textContent = '正在按语义分段…';
+    $('procSub').textContent = isReady() ? '调用大模型整理章节与要点' : '演示模式：模拟结构化成稿';
+    const data = isReady() ? await structure(transcript) : await wait(1500, DEMO_RESULT);
+
+    setStep(2);
+    $('procText').textContent = '正在生成纪要…';
+    await wait(350);
+
+    const result = normalize(data, transcript);
+    renderResult(result);
+    saveHistory(result);
+
+    $('processing').classList.remove('on');
+    $('pipeline').classList.remove('on');
+    showView('result');
+    toast('生成完成，耗时 ' + ((Date.now() - t0) / 1000).toFixed(1) + ' 秒');
+
+  }catch(err){
+    $('processing').classList.remove('on');
+    $('pipeline').classList.remove('on');
+    showErr('生成失败：' + err.message, err.detail || '');
+    toast('生成失败，请查看错误详情', true);
+    console.error(err);
+  }
+}
+
+/* ---------------- 接口：转写 ---------------- */
+async function transcribe(blob, filename){
+  const fd = new FormData();
+  fd.append('file', blob, filename || 'audio.webm');
+  fd.append('model', cfg.asr || 'whisper-1');
+
+  const res = await fetch(cfg.base + '/audio/transcriptions', {
+    method:'POST',
+    headers:{ 'Authorization':'Bearer ' + cfg.key },
+    body: fd
+  });
+  const raw = await res.text();
+  if (!res.ok){
+    const e = new Error('语音识别接口返回 ' + res.status);
+    e.detail = raw.slice(0, 800);
+    throw e;
+  }
+  try{ return (JSON.parse(raw).text || '').trim(); }
+  catch(e){ return raw.trim(); }
+}
+
+/* ---------------- 接口：结构化 ---------------- */
+async function structure(transcript){
+  const body = {
+    model: cfg.chat || 'gpt-4o-mini',
+    temperature: 0.3,
+    messages: [
+      { role:'system', content: cfg.prompt },
+      { role:'user', content:'课堂转写文本如下：\n\n' + transcript }
+    ]
+  };
+  const res = await fetch(cfg.base + '/chat/completions', {
+    method:'POST',
+    headers:{ 'Authorization':'Bearer ' + cfg.key, 'Content-Type':'application/json' },
+    body: JSON.stringify(body)
+  });
+  const raw = await res.text();
+  if (!res.ok){
+    const e = new Error('大模型接口返回 ' + res.status);
+    e.detail = raw.slice(0, 800);
+    throw e;
+  }
+  let content = '';
+  try{
+    const j = JSON.parse(raw);
+    content = j.choices && j.choices[0] && j.choices[0].message ? j.choices[0].message.content : '';
+  }catch(e){ throw new Error('接口返回不是合法 JSON'); }
+  if (!content) throw new Error('模型返回内容为空');
+  return parseJSONLoose(content);
+}
+
+function parseJSONLoose(text){
+  let s = text.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a > -1 && b > a) s = s.slice(a, b + 1);
+  try{ return JSON.parse(s); }
+  catch(e){
+    const err = new Error('模型输出无法解析为 JSON，可尝试更换模型或简化提示词');
+    err.detail = text.slice(0, 800);
+    throw err;
+  }
+}
+
+/* ---------------- 规范化 ---------------- */
+const LABEL = { point:'知识点', example:'例子', todo:'待办', doubt:'存疑' };
+
+function normalize(data, transcript){
+  const d = data || {};
+  const sections = (Array.isArray(d.sections) ? d.sections : []).map((s, i) => ({
+    time: s.time || ('第 ' + (i + 1) + ' 段'),
+    title: s.title || ('章节 ' + (i + 1)),
+    blocks: (Array.isArray(s.blocks) ? s.blocks : []).map(b => ({
+      type: ['point','example','todo','doubt'].indexOf(b.type) > -1 ? b.type : 'point',
+      label: b.label || LABEL[b.type] || '知识点',
+      text: b.text || ''
+    })).filter(b => b.text)
+  })).filter(s => s.blocks.length);
+
+  return {
+    title: d.title || '课堂纪要',
+    date: new Date().toLocaleString('zh-CN'),
+    keywords: Array.isArray(d.keywords) ? d.keywords.slice(0, 10) : [],
+    sections: sections,
+    transcript: transcript || ''
+  };
+}
+
+/* ---------------- 渲染 ---------------- */
+let currentResult = null;
+
+function renderResult(data){
+  currentResult = data;
+  $('courseName').textContent = data.title;
+  $('courseDate').textContent = data.date;
+  $('statSec').textContent = data.sections.length;
+  $('statBlock').textContent = data.sections.reduce((n, s) => n + s.blocks.length, 0);
+  $('statTodo').textContent = data.sections.reduce((n, s) =>
+    n + s.blocks.filter(b => b.type === 'todo').length, 0);
+
+  $('kwCloud').innerHTML = data.keywords.length
+    ? data.keywords.map(k => '<span class="kw">' + esc(k) + '</span>').join('')
+    : '<span class="kw">无</span>';
+
+  $('chapterList').innerHTML = data.sections.map((s, i) =>
+    '<button class="chapter" data-target="sec-' + i + '">' +
+      '<span class="chapter-idx">' + (i + 1) + '</span><span>' + esc(s.title) + '</span></button>'
+  ).join('');
+
+  $('chapterList').querySelectorAll('.chapter').forEach(btn => {
+    btn.onclick = () => {
+      const el = $(btn.dataset.target);
+      if (!el) return;
+      el.scrollIntoView({ behavior:'smooth', block:'center' });
+      el.classList.add('flash');
+      setTimeout(() => el.classList.remove('flash'), 1600);
+    };
+  });
+
+  $('timeline').innerHTML = data.sections.map((s, i) =>
+    '<section class="sec" id="sec-' + i + '">' +
+      '<div class="sec-head"><span class="sec-time">' + esc(s.time) + '</span>' +
+      '<span class="sec-title">' + esc(s.title) + '</span></div>' +
+      '<div class="blocks">' +
+        s.blocks.map(b =>
+          '<div class="block ' + b.type + '">' +
+            '<div class="block-label">' + esc(b.label) + '</div>' +
+            '<div class="block-text">' + esc(b.text) + '</div></div>'
+        ).join('') +
+      '</div></section>'
+  ).join('');
+
+  $('tbText').textContent = data.transcript || '（无转写原文）';
+  $('tbBody').classList.remove('open');
+  $('tbMeta').textContent = data.transcript ? data.transcript.length + ' 字 · 点击展开' : '无原文';
+}
+
+$('tbHead').onclick = () => {
+  const body = $('tbBody');
+  body.classList.toggle('open');
+  $('tbMeta').textContent = body.classList.contains('open') ? '点击收起'
+    : (currentResult && currentResult.transcript ? currentResult.transcript.length + ' 字 · 点击展开' : '无原文');
+};
+
+/* ---------------- 导出 ---------------- */
+function toMarkdown(d){
+  let md = '# ' + d.title + '\n\n> 生成时间：' + d.date + '\n\n';
+  if (d.keywords.length) md += '**关键词**：' + d.keywords.join('、') + '\n\n';
+  md += '---\n\n';
+  d.sections.forEach((s, i) => {
+    md += '## ' + (i + 1) + '. ' + s.title + '  `' + s.time + '`\n\n';
+    s.blocks.forEach(b => { md += '- **' + b.label + '**：' + b.text + '\n'; });
+    md += '\n';
+  });
+  return md;
+}
+
+function download(filename, content, type){
+  const blob = new Blob([content], { type: type + ';charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$('btnExport').onclick = () => {
+  if (!currentResult) return;
+  const name = (currentResult.title || '课堂纪要').replace(/[\\/:*?"<>|]/g, '_');
+  download(name + '.md', toMarkdown(currentResult), 'text/markdown');
+  toast('已导出 Markdown');
+};
+
+$('btnJson').onclick = () => {
+  if (!currentResult) return;
+  const name = (currentResult.title || '课堂纪要').replace(/[\\/:*?"<>|]/g, '_');
+  download(name + '.json', JSON.stringify(currentResult, null, 2), 'application/json');
+  toast('已导出 JSON');
+};
+
+$('btnCopy').onclick = async () => {
+  if (!currentResult) return;
+  try{
+    await navigator.clipboard.writeText(toMarkdown(currentResult));
+    toast('已复制全文');
+  }catch(e){
+    toast('复制失败，请手动选择文本', true);
+  }
+};
+
+/* ---------------- 历史 ---------------- */
+function saveHistory(d){
+  let list = [];
+  try{ list = JSON.parse(localStorage.getItem('jy_history_v2') || '[]'); }catch(e){}
+  list.unshift(Object.assign({}, d, { savedAt: Date.now() }));
+  localStorage.setItem('jy_history_v2', JSON.stringify(list.slice(0, 8)));
+}
+
+function renderHistory(){
+  let list = [];
+  try{ list = JSON.parse(localStorage.getItem('jy_history_v2') || '[]'); }catch(e){}
+  const body = $('drawerBody');
+  if (!list.length){
+    body.innerHTML = '<div class="drawer-empty">还没有记录<br>录一段课堂音频试试吧</div>';
+    return;
+  }
+  body.innerHTML = list.map((h, i) =>
+    '<button class="hist-item" data-i="' + i + '">' +
+      '<div class="hist-name">' + esc(h.title) + '</div>' +
+      '<div class="hist-meta">' + esc(h.date) + '</div>' +
+      '<span class="hist-del" data-del="' + i + '" title="删除">✕</span></button>'
+  ).join('');
+
+  body.querySelectorAll('.hist-item').forEach(item => {
+    item.onclick = e => {
+      if (e.target.dataset.del !== undefined) return;
+      renderResult(list[+item.dataset.i]);
+      closeDrawer();
+      showView('result');
+    };
+  });
+  body.querySelectorAll('.hist-del').forEach(btn => {
+    btn.onclick = e => {
+      e.stopPropagation();
+      list.splice(+btn.dataset.del, 1);
+      localStorage.setItem('jy_history_v2', JSON.stringify(list));
+      renderHistory();
+    };
+  });
+}
+
+function openDrawer(){ renderHistory(); $('drawer').classList.add('open'); $('mask').classList.add('open'); }
+function closeDrawer(){ $('drawer').classList.remove('open'); $('mask').classList.remove('open'); }
+$('btnHistory').onclick = openDrawer;
+$('drawerClose').onclick = closeDrawer;
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape'){ closeSetting(); closeDrawer(); }
+});
+
+/* ================= 演示数据 ================= */
+const DEMO_TRANSCRIPT = `今天我们讲神经网络的基础。先回顾一下感知机。感知机其实就是一个只含一层计算单元的二分类线性模型，输入做加权求和，然后过一个符号函数得到输出。它只能处理线性可分的数据。当年明斯基指出感知机解决不了异或问题，神经网络研究就进入了一个低谷。大家可以试着用感知机实现与门和或门，只要调整权重和阈值就行，但是异或不行。
+
+接下来讲激活函数。为什么需要非线性？因为如果不加激活函数，多层网络叠起来还是等价于一个线性变换，深度就没有意义了。常见的三种是 Sigmoid、Tanh 和 ReLU。ReLU 计算简单，还能缓解梯度消失，但负区间梯度是零，会出现所谓的死亡神经元。
+
+然后是反向传播。反向传播本质上是链式法则的逐层应用，误差从输出层往前传，每一层据此算出梯度，再用梯度下降更新参数。大家课后用 numpy 手写一遍两层网络的前向和反向，用数值梯度检验一下，这个练习很重要。
+
+最后说过拟合。训练误差一直在降，验证误差开始上升，这就是过拟合的典型信号。L2 正则就是在损失函数里加上权重平方项，限制权重不要太大。Dropout 是训练时随机让一部分神经元失活，相当于对很多子网络做集成。本周作业对比一下有和没有 Dropout 的验证集准确率，把两条曲线画在同一张图上。`;
+
+const DEMO_RESULT = {
+  title: '《人工智能导论》第8讲 · 神经网络基础',
+  keywords: ['感知机','激活函数','反向传播','梯度下降','过拟合','正则化','Dropout','XOR问题'],
+  sections: [
+    { time:'第 1 段', title:'从感知机说起', blocks:[
+      { type:'point', label:'知识点', text:'感知机是只含一层计算单元的二分类线性模型：输入加权求和后经过符号函数输出，只能划分线性可分的数据。' },
+      { type:'example', label:'例子', text:'用感知机实现「与」「或」逻辑门只需调整权重和阈值，但「异或」无法实现，这也是神经网络研究第一次低谷的导火索。' },
+      { type:'todo', label:'待办', text:'动手复现「与」「或」逻辑门，并说明异或为什么做不到。' }
+    ]},
+    { time:'第 2 段', title:'激活函数与非线性', blocks:[
+      { type:'point', label:'知识点', text:'不加非线性激活函数时，多层网络叠加仍等价于单层线性变换，深度失去意义。常见的有 Sigmoid、Tanh、ReLU。' },
+      { type:'point', label:'知识点', text:'ReLU 计算简单且缓解梯度消失，但负区间梯度为零，存在「死亡神经元」问题。' },
+      { type:'doubt', label:'存疑', text:'死亡神经元的判定标准与 Leaky ReLU 的改进幅度，课上未展开，需要自己查资料。' }
+    ]},
+    { time:'第 3 段', title:'反向传播与梯度下降', blocks:[
+      { type:'point', label:'知识点', text:'反向传播是链式法则的逐层应用：误差从输出层向前传递，每层计算梯度，再由梯度下降更新参数。' },
+      { type:'todo', label:'待办', text:'用 numpy 手写两层网络的前向与反向传播，并用数值梯度检验解析梯度的正确性。' }
+    ]},
+    { time:'第 4 段', title:'过拟合与正则化', blocks:[
+      { type:'point', label:'知识点', text:'训练误差下降而验证误差上升是过拟合的典型信号；L2 正则在损失函数中加入权重平方项来限制权重规模。' },
+      { type:'example', label:'例子', text:'Dropout 在训练时随机让部分神经元失活，近似于对大量子网络做集成。' },
+      { type:'todo', label:'待办', text:'本周作业对比有 / 无 Dropout 的验证集准确率，并画出两条曲线。' }
+    ]}
+  ]
+};
+
+/* ================= 初始化 ================= */
+loadCfg();
+updateStatus();
+renderResult(normalize(DEMO_RESULT, DEMO_TRANSCRIPT));
+showView('home');
+</script>
+</body>
+</html>
